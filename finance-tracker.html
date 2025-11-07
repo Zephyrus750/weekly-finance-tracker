@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .input-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: monospace;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ee5a6f;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-card h4 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .stat-card.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.tertiary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-card.quaternary {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .transactions-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .transactions-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .transactions-table td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .transactions-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .comparison-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .comparison-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .comparison-card h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .comparison-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .change-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .change-indicator.positive {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .change-indicator.negative {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .week-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tab {
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Personal Finance Tracker</h1>
+            <p>Track, Compare, and Optimize Your Spending</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+            <button class="tab" onclick="switchTab('input')">➕ Add Transactions</button>
+            <button class="tab" onclick="switchTab('weekly')">📅 Weekly View</button>
+            <button class="tab" onclick="switchTab('fortnightly')">📆 Fortnightly View</button>
+            <button class="tab" onclick="switchTab('monthly')">🗓️ Monthly View</button>
+            <button class="tab" onclick="switchTab('compare')">🔄 Compare Periods</button>
+            <button class="tab" onclick="switchTab('data')">💾 Manage Data</button>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <h2>Financial Overview</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h4>Total Spent (All Time)</h4>
+                        <div class="value" id="totalSpent">$0.00</div>
+                    </div>
+                    <div class="stat-card secondary">
+                        <h4>This Week</h4>
+                        <div class="value" id="thisWeekSpent">$0.00</div>
+                    </div>
+                    <div class="stat-card tertiary">
+                        <h4>This Month</h4>
+                        <div class="value" id="thisMonthSpent">$0.00</div>
+                    </div>
+                    <div class="stat-card quaternary">
+                        <h4>Average Weekly</h4>
+                        <div class="value" id="avgWeeklySpent">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Spending by Category</h3>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Spending Trend (Last 8 Weeks)</h3>
+                    <canvas id="trendChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Recent Transactions</h3>
+                    <table class="transactions-table" id="recentTransactionsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTransactionsList">
+                            <tr><td colspan="4" style="text-align: center; padding: 30px; color: #999;">No transactions yet. Add some to get started!</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Input Tab -->
+            <div id="input" class="tab-content">
+                <h2>Add Transactions</h2>
+
+                <div class="input-section">
+                    <h3>📝 Manual Entry</h3>
+                    <div class="form-group">
+                        <label for="manualDate">Date:</label>
+                        <input type="date" id="manualDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="manualAmount">Amount (AUD):</label>
+                        <input type="number" id="manualAmount" step="0.01" placeholder="30.12">
+                    </div>
+                    <div class="form-group">
+                        <label for="manualDescription">Description:</label>
+                        <input type="text" id="manualDescription" placeholder="BURSWOOD NOMINEES LTD BURSWOOD WA AUS">
+                    </div>
+                    <div class="form-group">
+                        <label for="manualCategory">Category (Optional - will auto-categorize if blank):</label>
+                        <select id="manualCategory">
+                            <option value="">Auto-detect</option>
+                            <option value="Groceries">Groceries</option>
+                            <option value="Dining">Dining & Takeaway</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Bills">Bills & Utilities</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Personal">Personal Care</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" onclick="addManualTransaction()">Add Transaction</button>
+                </div>
+
+                <div class="input-section">
+                    <h3>📋 Bulk Paste</h3>
+                    <p style="color: #666; margin-bottom: 10px;">Paste transactions in CSV format: Date,Amount,Description,Balance</p>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">Example: 30/08/2025,"-30.12","BURSWOOD NOMINEES LTD","+1396.30"</p>
+                    <div class="form-group">
+                        <textarea id="bulkPasteData" placeholder="Paste your CSV data here..."></textarea>
+                    </div>
+                    <button class="btn-primary" onclick="processBulkPaste()">Process Bulk Data</button>
+                </div>
+
+                <div class="input-section">
+                    <h3>📁 CSV File Upload</h3>
+                    <p style="color: #666; margin-bottom: 10px;">Upload a CSV file with columns: Date, Amount, Description, Balance</p>
+                    <div class="form-group">
+                        <input type="file" id="csvFileInput" accept=".csv" style="padding: 10px;">
+                    </div>
+                    <button class="btn-primary" onclick="processCSVFile()">Upload & Process CSV</button>
+                </div>
+            </div>
+
+            <!-- Weekly View Tab -->
+            <div id="weekly" class="tab-content">
+                <h2>Weekly Analysis</h2>
+                
+                <div class="week-selector">
+                    <label>Select Week:</label>
+                    <select id="weekSelector" onchange="updateWeeklyView()">
+                        <option>No weeks available</option>
+                    </select>
+                </div>
+
+                <div class="stats-grid" id="weeklyStats">
+                    <div class="stat-card">
+                        <h4>Week Total</h4>
+                        <div class="value" id="weekTotal">$0.00</div>
+                    </div>
+                    <div class="stat-card secondary">
+                        <h4>Transactions</h4>
+                        <div class="value" id="weekTransactions">0</div>
+                    </div>
+                    <div class="stat-card tertiary">
+                        <h4>Average per Transaction</h4>
+                        <div class="value" id="weekAvgTransaction">$0.00</div>
+                    </div>
+                    <div class="stat-card quaternary">
+                        <h4>Top Category</h4>
+                        <div class="value" id="weekTopCategory">-</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Category Breakdown</h3>
+                    <canvas id="weekCategoryChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Transactions This Week</h3>
+                    <table class="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weekTransactionsList"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Fortnightly View Tab -->
+            <div id="fortnightly" class="tab-content">
+                <h2>Fortnightly Analysis</h2>
+                
+                <div class="week-selector">
+                    <label>Select Fortnight:</label>
+                    <select id="fortnightSelector" onchange="updateFortnightlyView()">
+                        <option>No fortnights available</option>
+                    </select>
+                </div>
+
+                <div class="stats-grid" id="fortnightlyStats">
+                    <div class="stat-card">
+                        <h4>Fortnight Total</h4>
+                        <div class="value" id="fortnightTotal">$0.00</div>
+                    </div>
+                    <div class="stat-card secondary">
+                        <h4>Transactions</h4>
+                        <div class="value" id="fortnightTransactions">0</div>
+                    </div>
+                    <div class="stat-card tertiary">
+                        <h4>Daily Average</h4>
+                        <div class="value" id="fortnightDailyAvg">$0.00</div>
+                    </div>
+                    <div class="stat-card quaternary">
+                        <h4>Top Category</h4>
+                        <div class="value" id="fortnightTopCategory">-</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Category Breakdown</h3>
+                    <canvas id="fortnightCategoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Monthly View Tab -->
+            <div id="monthly" class="tab-content">
+                <h2>Monthly Analysis</h2>
+                
+                <div class="week-selector">
+                    <label>Select Month:</label>
+                    <select id="monthSelector" onchange="updateMonthlyView()">
+                        <option>No months available</option>
+                    </select>
+                </div>
+
+                <div class="stats-grid" id="monthlyStats">
+                    <div class="stat-card">
+                        <h4>Month Total</h4>
+                        <div class="value" id="monthTotal">$0.00</div>
+                    </div>
+                    <div class="stat-card secondary">
+                        <h4>Transactions</h4>
+                        <div class="value" id="monthTransactions">0</div>
+                    </div>
+                    <div class="stat-card tertiary">
+                        <h4>Daily Average</h4>
+                        <div class="value" id="monthDailyAvg">$0.00</div>
+                    </div>
+                    <div class="stat-card quaternary">
+                        <h4>Top Category</h4>
+                        <div class="value" id="monthTopCategory">-</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Category Breakdown</h3>
+                    <canvas id="monthCategoryChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Weekly Trend</h3>
+                    <canvas id="monthWeeklyTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Compare Tab -->
+            <div id="compare" class="tab-content">
+                <h2>Compare Periods</h2>
+
+                <div class="comparison-section">
+                    <h3>🔄 Week-to-Week Comparison</h3>
+                    <div class="week-selector">
+                        <label>Compare:</label>
+                        <select id="compareWeek1"></select>
+                        <span>vs</span>
+                        <select id="compareWeek2"></select>
+                        <button class="btn-primary" onclick="compareWeeks()">Compare</button>
+                    </div>
+                    <div id="weekComparisonResults"></div>
+                </div>
+
+                <div class="comparison-section">
+                    <h3>📊 Month-to-Month Comparison</h3>
+                    <div class="week-selector">
+                        <label>Compare:</label>
+                        <select id="compareMonth1"></select>
+                        <span>vs</span>
+                        <select id="compareMonth2"></select>
+                        <button class="btn-primary" onclick="compareMonths()">Compare</button>
+                    </div>
+                    <div id="monthComparisonResults"></div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Spending Reduction Progress</h3>
+                    <canvas id="reductionProgressChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Data Management Tab -->
+            <div id="data" class="tab-content">
+                <h2>Manage Your Data</h2>
+
+                <div class="input-section">
+                    <h3>💾 Export Data</h3>
+                    <p style="color: #666; margin-bottom: 15px;">Download all your transactions as a CSV file for backup or analysis in other tools.</p>
+                    <button class="btn-primary" onclick="exportData()">Export to CSV</button>
+                </div>
+
+                <div class="input-section">
+                    <h3>📊 Statistics</h3>
+                    <div id="dataStats"></div>
+                </div>
+
+                <div class="input-section">
+                    <h3>⚠️ Danger Zone</h3>
+                    <p style="color: #ff4757; margin-bottom: 15px;">Warning: This action cannot be undone!</p>
+                    <button class="btn-danger" onclick="clearAllData()">Clear All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let transactions = [];
+        let charts = {};
+
+        // Categories and their keywords for auto-categorization
+        const categoryKeywords = {
+            'Groceries': ['woolworths', 'coles', 'iga', 'aldi', 'supermarket', 'grocery', 'produce', 'market'],
+            'Dining': ['restaurant', 'cafe', 'coffee', 'mcdonald', 'kfc', 'subway', 'pizza', 'takeaway', 'uber eats', 'menulog', 'deliveroo', 'hungry jack', 'domino'],
+            'Entertainment': ['cinema', 'movie', 'netflix', 'spotify', 'steam', 'playstation', 'xbox', 'disney', 'event', 'concert', 'theatre', 'ticket'],
+            'Transport': ['fuel', 'petrol', 'gas', 'uber', 'taxi', 'parking', 'toll', 'transit', 'transport', 'bp', 'shell', 'caltex', 'ampol'],
+            'Shopping': ['amazon', 'ebay', 'kmart', 'target', 'big w', 'myer', 'david jones', 'jb hi-fi', 'harvey norman', 'bunnings', 'officeworks'],
+            'Bills': ['electricity', 'gas', 'water', 'internet', 'phone', 'mobile', 'telstra', 'optus', 'vodafone', 'insurance', 'council'],
+            'Healthcare': ['pharmacy', 'chemist', 'medical', 'doctor', 'dental', 'health', 'hospital', 'physio'],
+            'Personal': ['haircut', 'barber', 'salon', 'beauty', 'gym', 'fitness'],
+        };
+
+        // Category colors
+        const categoryColors = {
+            'Groceries': '#43e97b',
+            'Dining': '#fa709a',
+            'Entertainment': '#667eea',
+            'Transport': '#f093fb',
+            'Shopping': '#4facfe',
+            'Bills': '#feca57',
+            'Healthcare': '#ff6b6b',
+            'Personal': '#a29bfe',
+            'Other': '#95a5a6'
+        };
+
+        // Initialize app
+        function init() {
+            loadData();
+            setDefaultDate();
+            updateDashboard();
+            populateSelectors();
+            updateAllViews();
+        }
+
+        // Set today's date as default
+        function setDefaultDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('manualDate').value = today;
+        }
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('financeTrackerData');
+            if (saved) {
+                transactions = JSON.parse(saved);
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('financeTrackerData', JSON.stringify(transactions));
+        }
+
+        // Auto-categorize transaction
+        function categorizeTransaction(description) {
+            const desc = description.toLowerCase();
+            
+            for (const [category, keywords] of Object.entries(categoryKeywords)) {
+                for (const keyword of keywords) {
+                    if (desc.includes(keyword)) {
+                        return category;
+                    }
+                }
+            }
+            
+            return 'Other';
+        }
+
+        // Parse date from DD/MM/YYYY format
+        function parseDate(dateStr) {
+            if (dateStr.includes('/')) {
+                const parts = dateStr.split('/');
+                return new Date(parts[2], parts[1] - 1, parts[0]);
+            }
+            return new Date(dateStr);
+        }
+
+        // Format date to YYYY-MM-DD
+        function formatDate(date) {
+            const d = new Date(date);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-AU', {
+                style: 'currency',
+                currency: 'AUD'
+            }).format(Math.abs(amount));
+        }
+
+        // Add manual transaction
+        function addManualTransaction() {
+            const date = document.getElementById('manualDate').value;
+            const amount = parseFloat(document.getElementById('manualAmount').value);
+            const description = document.getElementById('manualDescription').value.trim();
+            const manualCategory = document.getElementById('manualCategory').value;
+
+            if (!date || !amount || !description) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const category = manualCategory || categorizeTransaction(description);
+
+            transactions.push({
+                date: date,
+                amount: amount,
+                description: description,
+                category: category,
+                balance: 0 // Not used for analysis
+            });
+
+            saveData();
+            
+            // Clear form
+            document.getElementById('manualAmount').value = '';
+            document.getElementById('manualDescription').value = '';
+            document.getElementById('manualCategory').value = '';
+            setDefaultDate();
+
+            alert('Transaction added successfully!');
+            updateAllViews();
+        }
+
+        // Process bulk paste data
+        function processBulkPaste() {
+            const data = document.getElementById('bulkPasteData').value.trim();
+            
+            if (!data) {
+                alert('Please paste some data first');
+                return;
+            }
+
+            const lines = data.split('\n');
+            let addedCount = 0;
+
+            for (const line of lines) {
+                if (!line.trim()) continue;
+
+                try {
+                    // Parse CSV line (handle quoted fields)
+                    const matches = line.match(/(?:"[^"]*"|[^,])+/g);
+                    if (!matches || matches.length < 3) continue;
+
+                    const dateStr = matches[0].replace(/"/g, '').trim();
+                    const amountStr = matches[1].replace(/"/g, '').replace(/[+$,]/g, '').trim();
+                    const description = matches[2].replace(/"/g, '').trim();
+
+                    const date = formatDate(parseDate(dateStr));
+                    const amount = Math.abs(parseFloat(amountStr));
+
+                    if (date && amount && description) {
+                        const category = categorizeTransaction(description);
+                        
+                        transactions.push({
+                            date: date,
+                            amount: amount,
+                            description: description,
+                            category: category,
+                            balance: 0
+                        });
+                        
+                        addedCount++;
+                    }
+                } catch (e) {
+                    console.error('Error parsing line:', line, e);
+                }
+            }
+
+            if (addedCount > 0) {
+                saveData();
+                document.getElementById('bulkPasteData').value = '';
+                alert(`Successfully added ${addedCount} transactions!`);
+                updateAllViews();
+            } else {
+                alert('No valid transactions found in the pasted data');
+            }
+        }
+
+        // Process CSV file
+        function processCSVFile() {
+            const fileInput = document.getElementById('csvFileInput');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert('Please select a CSV file first');
+                return;
+            }
+
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                document.getElementById('bulkPasteData').value = e.target.result;
+                processBulkPaste();
+                fileInput.value = '';
+            };
+
+            reader.readAsText(file);
+        }
+
+        // Get week number and year
+        function getWeekInfo(date) {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+            const yearStart = new Date(d.getFullYear(), 0, 1);
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            return {
+                year: d.getFullYear(),
+                week: weekNo,
+                label: `Week ${weekNo}, ${d.getFullYear()}`
+            };
+        }
+
+        // Get fortnight info
+        function getFortnightInfo(date) {
+            const weekInfo = getWeekInfo(date);
+            const fortnightNo = Math.ceil(weekInfo.week / 2);
+            return {
+                year: weekInfo.year,
+                fortnight: fortnightNo,
+                label: `Fortnight ${fortnightNo}, ${weekInfo.year}`
+            };
+        }
+
+        // Get month info
+        function getMonthInfo(date) {
+            const d = new Date(date);
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'];
+            return {
+                year: d.getFullYear(),
+                month: d.getMonth() + 1,
+                label: `${monthNames[d.getMonth()]} ${d.getFullYear()}`
+            };
+        }
+
+        // Group transactions by period
+        function groupByPeriod(periodType) {
+            const groups = {};
+            
+            transactions.forEach(t => {
+                let key;
+                if (periodType === 'week') {
+                    const info = getWeekInfo(t.date);
+                    key = `${info.year}-W${String(info.week).padStart(2, '0')}`;
+                } else if (periodType === 'fortnight') {
+                    const info = getFortnightInfo(t.date);
+                    key = `${info.year}-F${String(info.fortnight).padStart(2, '0')}`;
+                } else if (periodType === 'month') {
+                    const info = getMonthInfo(t.date);
+                    key = `${info.year}-${String(info.month).padStart(2, '0')}`;
+                }
+                
+                if (!groups[key]) {
+                    groups[key] = [];
+                }
+                groups[key].push(t);
+            });
+            
+            return groups;
+        }
+
+        // Calculate category totals
+        function getCategoryTotals(transactions) {
+            const totals = {};
+            transactions.forEach(t => {
+                totals[t.category] = (totals[t.category] || 0) + t.amount;
+            });
+            return totals;
+        }
+
+        // Update dashboard
+        function updateDashboard() {
+            if (transactions.length === 0) {
+                document.getElementById('totalSpent').textContent = '$0.00';
+                document.getElementById('thisWeekSpent').textContent = '$0.00';
+                document.getElementById('thisMonthSpent').textContent = '$0.00';
+                document.getElementById('avgWeeklySpent').textContent = '$0.00';
+                return;
+            }
+
+            // Calculate totals
+            const totalSpent = transactions.reduce((sum, t) => sum + t.amount, 0);
+            document.getElementById('totalSpent').textContent = formatCurrency(totalSpent);
+
+            // This week
+            const thisWeek = getWeekInfo(new Date()).label;
+            const thisWeekTransactions = transactions.filter(t => getWeekInfo(t.date).label === thisWeek);
+            const thisWeekSpent = thisWeekTransactions.reduce((sum, t) => sum + t.amount, 0);
+            document.getElementById('thisWeekSpent').textContent = formatCurrency(thisWeekSpent);
+
+            // This month
+            const thisMonth = getMonthInfo(new Date()).label;
+            const thisMonthTransactions = transactions.filter(t => getMonthInfo(t.date).label === thisMonth);
+            const thisMonthSpent = thisMonthTransactions.reduce((sum, t) => sum + t.amount, 0);
+            document.getElementById('thisMonthSpent').textContent = formatCurrency(thisMonthSpent);
+
+            // Average weekly
+            const weeks = Object.keys(groupByPeriod('week')).length;
+            const avgWeekly = weeks > 0 ? totalSpent / weeks : 0;
+            document.getElementById('avgWeeklySpent').textContent = formatCurrency(avgWeekly);
+
+            // Update charts
+            updateCategoryChart();
+            updateTrendChart();
+            updateRecentTransactions();
+        }
+
+        // Update category chart
+        function updateCategoryChart() {
+            const ctx = document.getElementById('categoryChart');
+            if (!ctx) return;
+
+            const categoryTotals = getCategoryTotals(transactions);
+            const categories = Object.keys(categoryTotals);
+            const amounts = Object.values(categoryTotals);
+            const colors = categories.map(c => categoryColors[c] || categoryColors['Other']);
+
+            if (charts.category) {
+                charts.category.destroy();
+            }
+
+            charts.category = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = formatCurrency(context.parsed);
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update trend chart
+        function updateTrendChart() {
+            const ctx = document.getElementById('trendChart');
+            if (!ctx) return;
+
+            const weekGroups = groupByPeriod('week');
+            const sortedWeeks = Object.keys(weekGroups).sort();
+            const last8Weeks = sortedWeeks.slice(-8);
+            
+            const labels = last8Weeks.map(key => {
+                const [year, week] = key.split('-W');
+                return `Week ${parseInt(week)}`;
+            });
+            
+            const data = last8Weeks.map(key => {
+                return weekGroups[key].reduce((sum, t) => sum + t.amount, 0);
+            });
+
+            if (charts.trend) {
+                charts.trend.destroy();
+            }
+
+            charts.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Weekly Spending',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Spent: ' + formatCurrency(context.parsed.y);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update recent transactions
+        function updateRecentTransactions() {
+            const tbody = document.getElementById('recentTransactionsList');
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 30px; color: #999;">No transactions yet. Add some to get started!</td></tr>';
+                return;
+            }
+
+            const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const recent = sorted.slice(0, 10);
+
+            tbody.innerHTML = recent.map(t => `
+                <tr>
+                    <td>${new Date(t.date).toLocaleDateString('en-AU')}</td>
+                    <td>${t.description}</td>
+                    <td><span class="category-badge" style="background: ${categoryColors[t.category]}20; color: ${categoryColors[t.category]}">${t.category}</span></td>
+                    <td style="font-weight: 600;">${formatCurrency(t.amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Populate selectors
+        function populateSelectors() {
+            const weeks = groupByPeriod('week');
+            const fortnights = groupByPeriod('fortnight');
+            const months = groupByPeriod('month');
+
+            // Week selectors
+            const weekKeys = Object.keys(weeks).sort().reverse();
+            const weekOptions = weekKeys.map(key => {
+                const sample = weeks[key][0];
+                const info = getWeekInfo(sample.date);
+                return `<option value="${key}">${info.label}</option>`;
+            }).join('');
+
+            document.getElementById('weekSelector').innerHTML = weekOptions || '<option>No weeks available</option>';
+            document.getElementById('compareWeek1').innerHTML = weekOptions || '<option>No weeks available</option>';
+            document.getElementById('compareWeek2').innerHTML = weekOptions || '<option>No weeks available</option>';
+
+            // Fortnight selectors
+            const fortnightKeys = Object.keys(fortnights).sort().reverse();
+            const fortnightOptions = fortnightKeys.map(key => {
+                const sample = fortnights[key][0];
+                const info = getFortnightInfo(sample.date);
+                return `<option value="${key}">${info.label}</option>`;
+            }).join('');
+
+            document.getElementById('fortnightSelector').innerHTML = fortnightOptions || '<option>No fortnights available</option>';
+
+            // Month selectors
+            const monthKeys = Object.keys(months).sort().reverse();
+            const monthOptions = monthKeys.map(key => {
+                const sample = months[key][0];
+                const info = getMonthInfo(sample.date);
+                return `<option value="${key}">${info.label}</option>`;
+            }).join('');
+
+            document.getElementById('monthSelector').innerHTML = monthOptions || '<option>No months available</option>';
+            document.getElementById('compareMonth1').innerHTML = monthOptions || '<option>No months available</option>';
+            document.getElementById('compareMonth2').innerHTML = monthOptions || '<option>No months available</option>';
+        }
+
+        // Update weekly view
+        function updateWeeklyView() {
+            const selectedKey = document.getElementById('weekSelector').value;
+            const weeks = groupByPeriod('week');
+            const weekTransactions = weeks[selectedKey] || [];
+
+            if (weekTransactions.length === 0) return;
+
+            const total = weekTransactions.reduce((sum, t) => sum + t.amount, 0);
+            const count = weekTransactions.length;
+            const avg = total / count;
+            const categoryTotals = getCategoryTotals(weekTransactions);
+            const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+
+            document.getElementById('weekTotal').textContent = formatCurrency(total);
+            document.getElementById('weekTransactions').textContent = count;
+            document.getElementById('weekAvgTransaction').textContent = formatCurrency(avg);
+            document.getElementById('weekTopCategory').textContent = topCategory ? topCategory[0] : '-';
+
+            // Update chart
+            const ctx = document.getElementById('weekCategoryChart');
+            if (charts.weekCategory) {
+                charts.weekCategory.destroy();
+            }
+
+            const categories = Object.keys(categoryTotals);
+            const amounts = Object.values(categoryTotals);
+            const colors = categories.map(c => categoryColors[c] || categoryColors['Other']);
+
+            charts.weekCategory = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${formatCurrency(context.parsed)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Update transactions list
+            const tbody = document.getElementById('weekTransactionsList');
+            const sorted = [...weekTransactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            tbody.innerHTML = sorted.map(t => `
+                <tr>
+                    <td>${new Date(t.date).toLocaleDateString('en-AU')}</td>
+                    <td>${t.description}</td>
+                    <td><span class="category-badge" style="background: ${categoryColors[t.category]}20; color: ${categoryColors[t.category]}">${t.category}</span></td>
+                    <td style="font-weight: 600;">${formatCurrency(t.amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Update fortnightly view
+        function updateFortnightlyView() {
+            const selectedKey = document.getElementById('fortnightSelector').value;
+            const fortnights = groupByPeriod('fortnight');
+            const fortnightTransactions = fortnights[selectedKey] || [];
+
+            if (fortnightTransactions.length === 0) return;
+
+            const total = fortnightTransactions.reduce((sum, t) => sum + t.amount, 0);
+            const count = fortnightTransactions.length;
+            const dailyAvg = total / 14;
+            const categoryTotals = getCategoryTotals(fortnightTransactions);
+            const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+
+            document.getElementById('fortnightTotal').textContent = formatCurrency(total);
+            document.getElementById('fortnightTransactions').textContent = count;
+            document.getElementById('fortnightDailyAvg').textContent = formatCurrency(dailyAvg);
+            document.getElementById('fortnightTopCategory').textContent = topCategory ? topCategory[0] : '-';
+
+            // Update chart
+            const ctx = document.getElementById('fortnightCategoryChart');
+            if (charts.fortnightCategory) {
+                charts.fortnightCategory.destroy();
+            }
+
+            const categories = Object.keys(categoryTotals);
+            const amounts = Object.values(categoryTotals);
+            const colors = categories.map(c => categoryColors[c] || categoryColors['Other']);
+
+            charts.fortnightCategory = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update monthly view
+        function updateMonthlyView() {
+            const selectedKey = document.getElementById('monthSelector').value;
+            const months = groupByPeriod('month');
+            const monthTransactions = months[selectedKey] || [];
+
+            if (monthTransactions.length === 0) return;
+
+            const total = monthTransactions.reduce((sum, t) => sum + t.amount, 0);
+            const count = monthTransactions.length;
+            const dailyAvg = total / 30;
+            const categoryTotals = getCategoryTotals(monthTransactions);
+            const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+
+            document.getElementById('monthTotal').textContent = formatCurrency(total);
+            document.getElementById('monthTransactions').textContent = count;
+            document.getElementById('monthDailyAvg').textContent = formatCurrency(dailyAvg);
+            document.getElementById('monthTopCategory').textContent = topCategory ? topCategory[0] : '-';
+
+            // Update category chart
+            const ctx1 = document.getElementById('monthCategoryChart');
+            if (charts.monthCategory) {
+                charts.monthCategory.destroy();
+            }
+
+            const categories = Object.keys(categoryTotals);
+            const amounts = Object.values(categoryTotals);
+            const colors = categories.map(c => categoryColors[c] || categoryColors['Other']);
+
+            charts.monthCategory = new Chart(ctx1, {
+                type: 'pie',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+
+            // Update weekly trend within month
+            const weekGroups = {};
+            monthTransactions.forEach(t => {
+                const weekInfo = getWeekInfo(t.date);
+                const key = weekInfo.label;
+                if (!weekGroups[key]) {
+                    weekGroups[key] = [];
+                }
+                weekGroups[key].push(t);
+            });
+
+            const weekLabels = Object.keys(weekGroups).sort();
+            const weekTotals = weekLabels.map(label => {
+                return weekGroups[label].reduce((sum, t) => sum + t.amount, 0);
+            });
+
+            const ctx2 = document.getElementById('monthWeeklyTrendChart');
+            if (charts.monthWeekly) {
+                charts.monthWeekly.destroy();
+            }
+
+            charts.monthWeekly = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: weekLabels,
+                    datasets: [{
+                        label: 'Weekly Spending',
+                        data: weekTotals,
+                        backgroundColor: '#667eea',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Compare weeks
+        function compareWeeks() {
+            const week1Key = document.getElementById('compareWeek1').value;
+            const week2Key = document.getElementById('compareWeek2').value;
+            const weeks = groupByPeriod('week');
+
+            const week1Trans = weeks[week1Key] || [];
+            const week2Trans = weeks[week2Key] || [];
+
+            if (week1Trans.length === 0 || week2Trans.length === 0) {
+                alert('Please select valid weeks to compare');
+                return;
+            }
+
+            const week1Total = week1Trans.reduce((sum, t) => sum + t.amount, 0);
+            const week2Total = week2Trans.reduce((sum, t) => sum + t.amount, 0);
+            const difference = week2Total - week1Total;
+            const percentChange = ((difference / week1Total) * 100).toFixed(1);
+
+            const week1Info = getWeekInfo(week1Trans[0].date);
+            const week2Info = getWeekInfo(week2Trans[0].date);
+
+            const week1Categories = getCategoryTotals(week1Trans);
+            const week2Categories = getCategoryTotals(week2Trans);
+
+            let comparisonHTML = `
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>${week1Info.label}</h4>
+                        <div class="comparison-value">${formatCurrency(week1Total)}</div>
+                        <p>${week1Trans.length} transactions</p>
+                    </div>
+                    <div class="comparison-card">
+                        <h4>${week2Info.label}</h4>
+                        <div class="comparison-value">${formatCurrency(week2Total)}</div>
+                        <p>${week2Trans.length} transactions</p>
+                        <div class="change-indicator ${difference < 0 ? 'positive' : 'negative'}">
+                            ${difference < 0 ? '↓' : '↑'} ${formatCurrency(Math.abs(difference))} (${Math.abs(percentChange)}%)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h4>Category Comparison</h4>
+                    <canvas id="compareWeeksChart"></canvas>
+                </div>
+            `;
+
+            if (difference < 0) {
+                comparisonHTML += `<div class="alert alert-success">Great job! You reduced spending by ${formatCurrency(Math.abs(difference))} this week!</div>`;
+            } else if (difference > 0) {
+                comparisonHTML += `<div class="alert alert-warning">Spending increased by ${formatCurrency(difference)} this week. Review your categories to find areas to reduce.</div>`;
+            }
+
+            document.getElementById('weekComparisonResults').innerHTML = comparisonHTML;
+
+            // Create comparison chart
+            setTimeout(() => {
+                const ctx = document.getElementById('compareWeeksChart');
+                if (!ctx) return;
+
+                const allCategories = [...new Set([...Object.keys(week1Categories), ...Object.keys(week2Categories)])];
+                const week1Data = allCategories.map(c => week1Categories[c] || 0);
+                const week2Data = allCategories.map(c => week2Categories[c] || 0);
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: allCategories,
+                        datasets: [
+                            {
+                                label: week1Info.label,
+                                data: week1Data,
+                                backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                                borderRadius: 5
+                            },
+                            {
+                                label: week2Info.label,
+                                data: week2Data,
+                                backgroundColor: 'rgba(118, 75, 162, 0.7)',
+                                borderRadius: 5
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '$' + value.toFixed(0);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 100);
+        }
+
+        // Compare months
+        function compareMonths() {
+            const month1Key = document.getElementById('compareMonth1').value;
+            const month2Key = document.getElementById('compareMonth2').value;
+            const months = groupByPeriod('month');
+
+            const month1Trans = months[month1Key] || [];
+            const month2Trans = months[month2Key] || [];
+
+            if (month1Trans.length === 0 || month2Trans.length === 0) {
+                alert('Please select valid months to compare');
+                return;
+            }
+
+            const month1Total = month1Trans.reduce((sum, t) => sum + t.amount, 0);
+            const month2Total = month2Trans.reduce((sum, t) => sum + t.amount, 0);
+            const difference = month2Total - month1Total;
+            const percentChange = ((difference / month1Total) * 100).toFixed(1);
+
+            const month1Info = getMonthInfo(month1Trans[0].date);
+            const month2Info = getMonthInfo(month2Trans[0].date);
+
+            const month1Categories = getCategoryTotals(month1Trans);
+            const month2Categories = getCategoryTotals(month2Trans);
+
+            let comparisonHTML = `
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>${month1Info.label}</h4>
+                        <div class="comparison-value">${formatCurrency(month1Total)}</div>
+                        <p>${month1Trans.length} transactions</p>
+                    </div>
+                    <div class="comparison-card">
+                        <h4>${month2Info.label}</h4>
+                        <div class="comparison-value">${formatCurrency(month2Total)}</div>
+                        <p>${month2Trans.length} transactions</p>
+                        <div class="change-indicator ${difference < 0 ? 'positive' : 'negative'}">
+                            ${difference < 0 ? '↓' : '↑'} ${formatCurrency(Math.abs(difference))} (${Math.abs(percentChange)}%)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h4>Category Comparison</h4>
+                    <canvas id="compareMonthsChart"></canvas>
+                </div>
+            `;
+
+            if (difference < 0) {
+                comparisonHTML += `<div class="alert alert-success">Excellent! You reduced spending by ${formatCurrency(Math.abs(difference))} this month!</div>`;
+            } else if (difference > 0) {
+                comparisonHTML += `<div class="alert alert-warning">Spending increased by ${formatCurrency(difference)} this month. Consider reviewing your spending patterns.</div>`;
+            }
+
+            document.getElementById('monthComparisonResults').innerHTML = comparisonHTML;
+
+            // Create comparison chart
+            setTimeout(() => {
+                const ctx = document.getElementById('compareMonthsChart');
+                if (!ctx) return;
+
+                const allCategories = [...new Set([...Object.keys(month1Categories), ...Object.keys(month2Categories)])];
+                const month1Data = allCategories.map(c => month1Categories[c] || 0);
+                const month2Data = allCategories.map(c => month2Categories[c] || 0);
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: allCategories,
+                        datasets: [
+                            {
+                                label: month1Info.label,
+                                data: month1Data,
+                                backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                                borderRadius: 5
+                            },
+                            {
+                                label: month2Info.label,
+                                data: month2Data,
+                                backgroundColor: 'rgba(118, 75, 162, 0.7)',
+                                borderRadius: 5
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '$' + value.toFixed(0);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 100);
+        }
+
+        // Update reduction progress chart
+        function updateReductionProgressChart() {
+            const ctx = document.getElementById('reductionProgressChart');
+            if (!ctx) return;
+
+            const weeks = groupByPeriod('week');
+            const sortedWeeks = Object.keys(weeks).sort();
+
+            if (sortedWeeks.length < 2) return;
+
+            const labels = sortedWeeks.map(key => {
+                const [year, week] = key.split('-W');
+                return `W${parseInt(week)}`;
+            });
+
+            const data = sortedWeeks.map(key => {
+                return weeks[key].reduce((sum, t) => sum + t.amount, 0);
+            });
+
+            if (charts.reduction) {
+                charts.reduction.destroy();
+            }
+
+            charts.reduction = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Weekly Spending Trend',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Export data
+        function exportData() {
+            if (transactions.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            let csv = 'Date,Amount,Description,Category,Balance\n';
+            
+            transactions.forEach(t => {
+                csv += `"${t.date}","${t.amount}","${t.description}","${t.category}","${t.balance}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `finance-tracker-export-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Update data stats
+        function updateDataStats() {
+            const stats = document.getElementById('dataStats');
+            
+            if (transactions.length === 0) {
+                stats.innerHTML = '<p style="color: #999;">No data yet. Start adding transactions!</p>';
+                return;
+            }
+
+            const totalTransactions = transactions.length;
+            const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
+            const avgTransaction = totalAmount / totalTransactions;
+            
+            const dates = transactions.map(t => new Date(t.date));
+            const oldestDate = new Date(Math.min(...dates));
+            const newestDate = new Date(Math.max(...dates));
+            
+            const categories = [...new Set(transactions.map(t => t.category))];
+
+            stats.innerHTML = `
+                <div style="display: grid; gap: 15px;">
+                    <p><strong>Total Transactions:</strong> ${totalTransactions}</p>
+                    <p><strong>Total Amount:</strong> ${formatCurrency(totalAmount)}</p>
+                    <p><strong>Average Transaction:</strong> ${formatCurrency(avgTransaction)}</p>
+                    <p><strong>Date Range:</strong> ${oldestDate.toLocaleDateString('en-AU')} to ${newestDate.toLocaleDateString('en-AU')}</p>
+                    <p><strong>Categories Used:</strong> ${categories.length}</p>
+                    <p><strong>Categories:</strong> ${categories.join(', ')}</p>
+                </div>
+            `;
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete ALL transaction data? This cannot be undone!')) {
+                if (confirm('This will permanently delete ' + transactions.length + ' transactions. Continue?')) {
+                    transactions = [];
+                    saveData();
+                    updateAllViews();
+                    alert('All data has been cleared');
+                }
+            }
+        }
+
+        // Switch tabs
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tab buttons
+            document.querySelectorAll('.tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+
+            // Update views if needed
+            if (tabName === 'weekly') {
+                updateWeeklyView();
+            } else if (tabName === 'fortnightly') {
+                updateFortnightlyView();
+            } else if (tabName === 'monthly') {
+                updateMonthlyView();
+            } else if (tabName === 'compare') {
+                updateReductionProgressChart();
+            } else if (tabName === 'data') {
+                updateDataStats();
+            }
+        }
+
+        // Update all views
+        function updateAllViews() {
+            updateDashboard();
+            populateSelectors();
+            if (transactions.length > 0) {
+                updateWeeklyView();
+                updateFortnightlyView();
+                updateMonthlyView();
+                updateReductionProgressChart();
+            }
+            updateDataStats();
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
